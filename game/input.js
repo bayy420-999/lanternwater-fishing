@@ -20,6 +20,10 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyQ') switchSpot(0);
   if (e.code === 'KeyW') switchSpot(1);
   if (e.code === 'KeyE') switchSpot(2);
+  if (e.code === 'KeyF') switchSpot(3);
+  if (e.code === 'KeyZ') selectBait(0);
+  if (e.code === 'KeyX') selectBait(1);
+  if (e.code === 'KeyC') selectBait(2);
   if (e.code === 'KeyA') { S.almanacOpen = !S.almanacOpen; if (S.almanacOpen) S.shopOpen = false; }
   if (e.code === 'Escape') { S.almanacOpen = false; S.shopOpen = false; S.helpOpen = false; }
   if (e.code === 'KeyB') { S.shopOpen = !S.shopOpen; if (S.shopOpen) S.almanacOpen = false; }
@@ -31,6 +35,7 @@ window.addEventListener('keydown', e => {
   if (S.shopOpen && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
     buyGear(SHOP[Number(e.code.slice(-1)) - 1].id);
   }
+  if (S.shopOpen && e.code === 'Digit5') buyBait();
 });
 window.addEventListener('keyup', e => {
   keys[e.code] = false;
@@ -51,13 +56,21 @@ canvas.addEventListener('pointerdown', e => {
     }
     const c = ALMANAC_CHIP;
     if (p.x > c.x && p.x < c.x + c.w && p.y > c.y && p.y < c.y + c.h) { S.almanacOpen = true; return; }
+    for (let i = 0; i < BAIT_CHIPS.length; i++) {
+      const r = BAIT_CHIPS[i];
+      if (p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) { selectBait(i); return; }
+    }
   }
   if (S.shopOpen) {
-    for (let i = 0; i < SHOP.length; i++) {
-      const bx = 150, by = 252 + i * 92;
-      if (p.x > bx && p.x < bx + 560 && p.y > by && p.y < by + 78) { buyGear(SHOP[i].id); return; }
+    for (let i = 0; i < 5; i++) {
+      const bx = SHOP_X, by = SHOP_Y + i * SHOP_ROW_STEP;
+      if (p.x > bx && p.x < bx + SHOP_W && p.y > by && p.y < by + SHOP_ROW_H) {
+        if (i < SHOP.length) buyGear(SHOP[i].id); else buyBait();
+        return;
+      }
     }
-    if (p.x > 690 && p.x < 740 && p.y > 150 && p.y < 200) { S.shopOpen = false; return; }
+    const dx = p.x - SHOP_CLOSE.x, dy = p.y - SHOP_CLOSE.y;
+    if (dx * dx + dy * dy < (SHOP_CLOSE.r + 8) * (SHOP_CLOSE.r + 8)) { S.shopOpen = false; return; }
     return;
   }
   pressAction();

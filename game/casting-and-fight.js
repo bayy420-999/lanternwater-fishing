@@ -8,9 +8,18 @@ function rollFish(distance01) {
     const base = [30, 13, 5.2, 1.7, 0.32][sp.tier];
     // biome affinity: home water triples the odds, foreign water thins them
     let biome = sp.home === -1 ? 1 : sp.home === S.spot ? 3.4 : 0.4;
-    // Old Lantern only rises in the trench, and mostly at dusk
-    if (sp.boss) biome = S.spot === 2 ? (S.dayT > 0.82 ? 14 : 2.2) : 0;
-    return base * Math.pow(1 + luck * 0.55, sp.tier) * biome;
+    // Bosses only rise in their home water: Old Lantern in the trench,
+    // mostly at dusk; Mother of Falls under Lantern Falls, boldest in
+    // morning mist. Everywhere else their weight is zero.
+    if (sp.boss) {
+      if (sp.home === 2) biome = S.spot === 2 ? (S.dayT > 0.82 ? 14 : 2.2) : 0;
+      else if (sp.home === 3) biome = S.spot === 3
+        ? ((S.dayT < 0.42 && S.weather === 'mist') ? 10
+          : (S.dayT < 0.42 || S.weather === 'mist') ? 7 : 1.6) : 0;
+      else biome = sp.home === S.spot ? 6 : 0;
+    }
+    return base * Math.pow(1 + luck * 0.55, sp.tier) * biome
+      * baitWeight(sp) * eventWeight(sp);
   });
   let total = weights.reduce((a, b) => a + b, 0), roll = rnd() * total, sp = SPECIES[0];
   for (let i = 0; i < SPECIES.length; i++) { roll -= weights[i]; if (roll <= 0) { sp = SPECIES[i]; break; } }
@@ -39,7 +48,7 @@ function startCharge() {
 function switchSpot(idx) {
   if (idx === S.spot) return;
   if (S.mode === 'fight' || S.mode === 'bite' || S.mode === 'waiting' || S.mode === 'casting') {
-    say('Finish this cast first — then move spots (Q/W/E).');
+    say('Finish this cast first — then move spots (Q/W/E/F).');
     return;
   }
   S.spot = idx;
@@ -58,8 +67,9 @@ function windLabel() {
 }
 function releaseCast() {
   if (S.mode !== 'charging') return;
+  consumeBait();
   const dist01 = clamp(0.18 + S.power * 0.82, 0, 1) * (0.72 + S.aim * 0.5);
-  const tx = clamp(430 + dist01 * 400 + S.wind * 72, 400, 852);
+  const tx = clamp(430 + dist01 * 620 + S.wind * 72, 400, 1180);
   S.bobber = { x: ROD_TIP.x, y: ROD_TIP.y, tx, ty: WATER_Y + 14 + dist01 * 96, t: 0, dist01, dip: 0 };
   S.mode = 'casting'; S.castAnim = 1; S.rodBend = 1;
   sfx.cast();
@@ -74,7 +84,7 @@ function landBobber() {
   sfx.splash();
   const wait = rr(2.2, 6.5) * (S.dayT > 0.85 ? 1 - S.gear.lantern * 0.16 : 1) * (S.weather === 'rain' ? 0.75 : 1);
   S.biteAt = S.t + wait;
-  S.fishShadow = { x: b.x + rr(90, 170) * (rnd() < 0.5 ? -1 : 1), y: b.y + rr(26, 54), sp: null };
+  S.fishShadow = { x: clamp(b.x + rr(90, 170) * (rnd() < 0.5 ? -1 : 1), 430, 1180), y: b.y + rr(26, 54), sp: null };
   say('The bobber settles. Watch the water…');
 }
 const BITE_WINDOW = 1.15;
@@ -110,7 +120,8 @@ function hookFish() {
     sfx.perfect();
   } else sfx.hook();
   if (caught.sp.boss) {
-    S.banner = 'OLD LANTERN — the trench boss rises!';
+    S.banner = caught.sp.name.toUpperCase() + (caught.sp.home === 3
+      ? ' — the falls boss rises!' : ' — the trench boss rises!');
     S.bannerT = 3;
   }
   say(perfect
@@ -175,19 +186,20 @@ function newDay() {
   say('A new dawn. Three fresh contracts are pinned in the ledger.');
 }
 // HUD geometry shared by drawing and pointer input
-const spotPillRect = i => ({ x: 26 + i * 188, y: 68, w: 178, h: 36 });
-const ALMANAC_CHIP = { x: 596, y: 68, w: 272, h: 36 };
+const spotPillRect = i => ({ x: 26 + i * 196, y: 68, w: 186, h: 36 });
+const ALMANAC_CHIP = { x: 826, y: 68, w: 262, h: 36 };
 // ---------- simulation ----------
 function update(dt) {
   S.t += dt;
+  eventTick(dt);
   if (S.messageT > 0) S.messageT -= dt;
   if (S.bannerT > 0) S.bannerT -= dt;
   // ambient fish jump clear of the water now and then
   S.jumperT -= dt;
   if (S.jumperT <= 0) {
     S.jumperT = rr(2.6, 6);
-    const jx = rr(470, 830);
-    S.jumpers.push({ x: jx, y: WATER_Y + rr(46, 120), t: 0, sp: pick(SPECIES.slice(0, 14)), dir: rnd() < 0.5 ? 1 : -1 });
+    const jx = rr(470, 1140);
+    S.jumpers.push({ x: jx, y: WATER_Y + rr(46, 120), t: 0, sp: pick(SPECIES.filter(sp => sp.tier <= 2)), dir: rnd() < 0.5 ? 1 : -1 });
     ripple(jx, WATER_Y + 60, false);
   }
   for (const j of S.jumpers) j.t += dt / 0.9;
@@ -234,7 +246,7 @@ function update(dt) {
   }
   if ((S.mode === 'waiting' || S.mode === 'bite') && S.bobber) {
     const b = S.bobber;
-    if (S.mode === 'waiting') b.x = clamp(b.x + S.wind * dt * 4, 400, 856);
+    if (S.mode === 'waiting') b.x = clamp(b.x + S.wind * dt * 4, 400, 1180);
     b.dip = S.mode === 'bite' ? Math.abs(Math.sin(S.t * 14)) * 9 : Math.sin(S.t * 2.1) * 2.2;
     if (S.fishShadow) {
       const f = S.fishShadow;
@@ -275,11 +287,11 @@ function update(dt) {
         f.running = true; f.runT = 1.6; f.tell = 'run';
         f.tension = Math.min(f.tension + 26, 100 + S.gear.line * 16 - 6);
         f.jumpT = 0.85;
-        S.banner = 'OLD LANTERN — SECOND WIND!';
+        S.banner = f.fish.sp.name.toUpperCase() + ' — SECOND WIND!';
         S.bannerT = 3;
         burst(f.x, WATER_Y + 26, 46, '#ffd75e', 240, 1.1);
         sfx.snap();
-        say('Second wind! Old Lantern surges — ease off the reel!');
+        say('Second wind! ' + f.fish.sp.name + ' surges — ease off the reel!');
       } else {
         f.tired = true; f.running = false;
         floater(f.x, f.y - 84, 'TIRED — reel it in!', '#9fd8c9');
@@ -301,7 +313,7 @@ function update(dt) {
     if (!f.running) f.tension -= 7 * dt;
     f.tension = clamp(f.tension, 0, snapAt + 30);
     f.dist = clamp(f.dist, 0, 118);
-    const targetX = 392 + f.dist * 4.4;
+    const targetX = 392 + f.dist * 6.2;
     f.x += (targetX - f.x) * Math.min(1, dt * 3.2);
     f.y = WATER_Y + 34 + Math.sin(S.t * 3.1) * 7 + (f.tell === 'dive' && f.jumpT <= 0 ? 30 : 0)
       - (f.jumpT > 0 ? Math.sin((0.85 - f.jumpT) / 0.85 * Math.PI) * 118 : 0);

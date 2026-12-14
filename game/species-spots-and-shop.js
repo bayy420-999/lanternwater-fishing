@@ -1,5 +1,5 @@
 'use strict';
-// Lanternwater data: 20 species, rarity tiers, fishing spots, tackle shop.
+// Lanternwater data: 24 species, rarity tiers, fishing spots, tackle shop.
 
 // ---------- species ----------
 const RARITY = [
@@ -9,7 +9,7 @@ const RARITY = [
   { name: 'Epic',      color: '#f0a35e', mult: 6 },
   { name: 'Legendary', color: '#ffd75e', mult: 12 },
 ];
-// home: 0 Lantern Dock, 1 Reed Shallows, 2 Deep Trench, -1 anywhere.
+// home: 0 Lantern Dock, 1 Reed Shallows, 2 Deep Trench, 3 Lantern Falls, -1 anywhere.
 // shape/pattern drive the silhouette in drawFishShape and the almanac.
 const SPECIES = [
   { name: 'Silver Minnow',   tier: 0, home: 0,  kg: [0.05, 0.3],  base: 3,   body: '#c8d6d2', fin: '#8fa8a2', stripe: '#7d9791', shape: 'slim',  pattern: 'bands' },
@@ -32,6 +32,12 @@ const SPECIES = [
   { name: 'Glass Eel',       tier: 3, home: 2,  kg: [0.4, 1.6],   base: 170, body: '#cfe8ef', fin: '#8fc3d4', stripe: '#ffffff', shape: 'eel',   pattern: 'bands' },
   { name: 'Lantern Koi',     tier: 4, home: 0,  kg: [2, 7],       base: 420, body: '#ffe9a8', fin: '#f5a623', stripe: '#ff7b3d', shape: 'koi',   pattern: 'spots' },
   { name: 'Old Lantern',     tier: 4, home: 2,  kg: [9, 17],      base: 950, body: '#2e7d86', fin: '#c9962a', stripe: '#ffd75e', shape: 'boss',  pattern: 'spots', boss: true },
+  // Lantern Falls (home 3): spray-bright fish that live under the waterfall,
+  // ending in the falls' own Legendary boss, Mother of Falls.
+  { name: 'Mist Darter',     tier: 1, home: 3,  kg: [0.3, 1.4],   base: 28,  body: '#bfe3e0', fin: '#4fa3a5', stripe: '#eafcff', shape: 'slim',  pattern: 'bands' },
+  { name: 'Spray Trout',     tier: 2, home: 3,  kg: [1.0, 4.2],   base: 66,  body: '#7fc8bc', fin: '#e86a92', stripe: '#fff3b0', shape: 'long',  pattern: 'spots' },
+  { name: 'Prism Veilfin',   tier: 3, home: 3,  kg: [1.8, 6.5],   base: 185, body: '#a8d8ff', fin: '#b493e8', stripe: '#ffd75e', shape: 'koi',   pattern: 'bands' },
+  { name: 'Mother of Falls', tier: 4, home: 3,  kg: [8, 16],      base: 980, body: '#3a5f8a', fin: '#ffd75e', stripe: '#bfefff', shape: 'boss',  pattern: 'bands', boss: true },
 ];
 
 // ---------- fishing spots / biomes ----------
@@ -39,6 +45,7 @@ const SPOTS = [
   { id: 'dock',     name: 'Lantern Dock',  key: 'Q', depth: 3,  sizeMult: 1.0,  blurb: 'balanced water under the lamp' },
   { id: 'shallows', name: 'Reed Shallows', key: 'W', depth: 1.2, sizeMult: 0.92, blurb: 'perch, pike and koi among the reeds' },
   { id: 'trench',   name: 'Deep Trench',   key: 'E', depth: 28, sizeMult: 1.28, blurb: 'dark, heavy fish — Old Lantern at dusk' },
+  { id: 'falls',    name: 'Lantern Falls', key: 'F', depth: 9,  sizeMult: 1.15, blurb: 'spray and prism fish — Mother of Falls in morning mist' },
 ];
 
 // ---------- shop ----------

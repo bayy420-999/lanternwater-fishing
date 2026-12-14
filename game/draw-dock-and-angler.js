@@ -48,6 +48,63 @@ function drawDockAndAngler() {
   ctx.fillStyle = '#2c2c34';
   ctx.beginPath(); ctx.moveTo(lx - 19, ly - 34); ctx.lineTo(lx + 19, ly - 34); ctx.lineTo(lx, ly - 50); ctx.closePath(); ctx.fill();
 
+  // string of paper lanterns sagging from the post toward the water,
+  // lit stronger as dusk falls; their reflections shiver below the dock
+  ctx.strokeStyle = 'rgba(30,24,20,0.8)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(lx, ly - 46);
+  ctx.quadraticCurveTo(250, ly - 6, 430, ly - 58); ctx.stroke();
+  const lampCols = ['#ffb35e', '#ff8a7a', '#ffd75e', '#9fd8c9', '#ffb35e', '#f2a7c3'];
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6;
+    const px = (1 - t) * (1 - t) * lx + 2 * (1 - t) * t * 250 + t * t * 430;
+    const py = (1 - t) * (1 - t) * (ly - 46) + 2 * (1 - t) * t * (ly - 6) + t * t * (ly - 58);
+    const sway = Math.sin(S.t * 1.6 + i * 1.3) * 2.4;
+    ctx.strokeStyle = 'rgba(30,24,20,0.8)';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + sway, py + 10); ctx.stroke();
+    const la = 0.35 + S.dayT * 0.6;
+    const gl = ctx.createRadialGradient(px + sway, py + 20, 2, px + sway, py + 20, 34);
+    gl.addColorStop(0, 'rgba(255,190,100,' + la * 0.55 + ')');
+    gl.addColorStop(1, 'rgba(255,190,100,0)');
+    ctx.fillStyle = gl; ctx.fillRect(px + sway - 36, py - 16, 72, 72);
+    ctx.fillStyle = lampCols[i];
+    ctx.beginPath(); ctx.ellipse(px + sway, py + 20, 10, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,70,30,0.55)'; ctx.lineWidth = 1.2;
+    for (const off of [-6, 0, 6]) {
+      ctx.beginPath(); ctx.ellipse(px + sway + off * 0.4, py + 20, Math.max(2, 10 - Math.abs(off)), 12, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,190,100,' + (0.10 + S.dayT * 0.22) + ')';
+    ctx.beginPath();
+    ctx.ellipse(px + sway + Math.sin(S.t * 3 + i) * 3, DOCK_Y + 42 + i * 3, 16, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // bait jars on the dock: crumb, glow worms, silver spoons (Z/X/C)
+  const jarCols = ['#e8dcc0', '#b8ff9f', '#dfe9ee'];
+  for (let i = 0; i < 3; i++) {
+    const jx = 262 + i * 30;
+    ctx.fillStyle = 'rgba(220,238,242,0.85)'; rr2(jx, DOCK_Y - 26, 24, 26, 4); ctx.fill();
+    ctx.fillStyle = jarCols[i]; rr2(jx + 3, DOCK_Y - 15, 18, 12, 3); ctx.fill();
+    ctx.fillStyle = S.bait === i ? '#ffd75e' : '#5d4430';
+    ctx.fillRect(jx + 2, DOCK_Y - 31, 20, 6);
+    if (S.bait === i) {
+      ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2.2;
+      rr2(jx - 2, DOCK_Y - 34, 28, 36, 5); ctx.stroke();
+    }
+  }
+  // the dock cat, asleep on the crate, tail tip flicking
+  ctx.fillStyle = '#3a3f4a';
+  ctx.beginPath(); ctx.ellipse(120, DOCK_Y - 50, 25, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(143, DOCK_Y - 57, 10.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(137, DOCK_Y - 65); ctx.lineTo(139, DOCK_Y - 75); ctx.lineTo(145, DOCK_Y - 67);
+  ctx.moveTo(147, DOCK_Y - 67); ctx.lineTo(152, DOCK_Y - 75); ctx.lineTo(154, DOCK_Y - 64);
+  ctx.fill();
+  ctx.strokeStyle = '#3a3f4a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(97, DOCK_Y - 52);
+  ctx.quadraticCurveTo(82, DOCK_Y - 60, 86 + Math.sin(S.t * 2.2) * 4, DOCK_Y - 72);
+  ctx.stroke();
+  ctx.strokeStyle = '#22262e'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(147, DOCK_Y - 57, 3.2, 0.2, Math.PI - 0.6); ctx.stroke();
+
   // angler: boots, coat, scarf, hat, arms to the rod
   const ax = ANGLER.x, ay = ANGLER.y;
   const lean = S.mode === 'fight' ? -7 : S.castAnim > 0 ? 9 * S.castAnim : Math.sin(S.t * 1.2) * 1.6;
@@ -114,7 +171,7 @@ function drawDockAndAngler() {
 
   // aim marker while idle / charging
   if (S.mode === 'idle' || S.mode === 'charging') {
-    const mx = clamp(430 + (0.18 + (S.mode === 'charging' ? S.power : 0.45) * 0.82) * (0.72 + S.aim * 0.5) * 400 + S.wind * 72, 400, 852);
+    const mx = clamp(430 + (0.18 + (S.mode === 'charging' ? S.power : 0.45) * 0.82) * (0.72 + S.aim * 0.5) * 620 + S.wind * 72, 400, 1180);
     const my = WATER_Y + 40 + S.aim * 70;
     ctx.strokeStyle = 'rgba(255,215,94,0.9)'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.ellipse(mx, my, 26 + Math.sin(S.t * 4) * 4, 9, 0, 0, Math.PI * 2); ctx.stroke();
@@ -168,7 +225,7 @@ function drawDockAndAngler() {
   // approaching shadow while waiting
   if (S.fishShadow && (S.mode === 'waiting' || S.mode === 'bite')) {
     ctx.save(); ctx.globalAlpha = 0.5;
-    drawFishShape(S.fishShadow.x, S.fishShadow.y, S.mode === 'bite' ? 1.3 : 0.95, 0,
+    drawFishShape(S.fishShadow.x, S.fishShadow.y, S.mode === 'bite' ? 0.9 : 0.7, 0,
       { body: '#0e2c3a', fin: '#0a2230', stripe: '#12384a' }, S.fishShadow.x > (S.bobber ? S.bobber.x : 0));
     ctx.restore();
   }

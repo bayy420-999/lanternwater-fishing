@@ -10,12 +10,13 @@ const S = {
   aim: 0.55, power: 0, chargeDir: 1,
   bobber: null, fishShadow: null, biteAt: 0, biteWindow: 0,
   fight: null, lastCatch: null, message: '', messageT: 0,
-  shopOpen: false, logOpen: true, helpOpen: false, paused: false, muted: false,
+  shopOpen: false, logOpen: false, helpOpen: false, paused: false, muted: false,
   weather: 'clear', weatherT: 40, particles: [], ripples: [], floaters: [],
   wind: 0.35, windT: 22,   // -1..1; pushes the cast sideways, shown in the clock pill
   rodBend: 0, castAnim: 0, splashT: 0,
   spot: 0, almanacOpen: false, almanac: {}, contracts: [],
   perfects: 0, banner: '', bannerT: 0, jumpers: [], jumperT: 3,
+  bait: 0, baits: [12, 8, 6], event: null, eventT: 26, sonarOn: true,
 };
 const ANGLER = { x: 238, y: DOCK_Y };
 const ROD_TIP = { x: 356, y: 356 };

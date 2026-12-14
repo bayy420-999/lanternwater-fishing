@@ -7,7 +7,7 @@
 
 // ---------- constants ----------
 const W = 1280, H = 800;
-const LAKE_X = 884;            // scene width; ledger panel sits right of this
+const LAKE_X = 1280;           // full-bleed scene; the ledger is an overlay (L)
 const WATER_Y = 486;           // waterline
 const DOCK_Y = 560;
 const DAY_SECONDS = 210;       // one full day of play
